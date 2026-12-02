@@ -1,0 +1,85 @@
+using FluentValidation;
+using Store.BuildingBlocks.Api;
+using Store.BuildingBlocks.Authentication;
+using Store.BuildingBlocks.Authorization;
+using Store.BuildingBlocks.Configuration;
+using Store.BuildingBlocks.Health;
+using Store.BuildingBlocks.Http;
+using Store.BuildingBlocks.Messaging;
+using Store.BuildingBlocks.Observability;
+using Store.BuildingBlocks.OpenApi;
+using Store.BuildingBlocks.Persistence;
+using Store.CartService.Clients;
+using Store.CartService.Consumers;
+using Store.CartService.Data;
+using Store.CartService.Services;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Traces, metrics and logs through OTLP (see Store.BuildingBlocks.Observability)
+builder.AddStoreObservability("cart");
+
+builder.Services.AddStandardApiControllers();
+
+// FluentValidation validators for the request models; the shared controller setup runs them before the action
+builder.Services.AddValidatorsFromAssemblyContaining<Store.CartService.Validators.AddCartItemRequestValidator>();
+
+// Database
+builder.Services.AddStoreDbContext<CartDbContext>(builder.Configuration);
+
+// JWT Authentication - key, issuer, audience and the validation rules come from the shared setup
+builder.Services.AddJwtAuthentication(builder.Configuration);
+
+// Authorization - shared policies User / Admin / AdminWrite
+builder.Services.AddStoreAuthorization();
+
+// /api/v1/cart/internal/* is for the order service: callers present the shared internal key
+builder.Services.AddInternalApiKeyAuthentication(builder.Configuration);
+
+// Addresses of the services this one calls; startup fails when any is missing
+builder.Services.AddServiceEndpoints(builder.Configuration, nameof(ServiceEndpointsOptions.ProductService));
+
+// The catalogue, through a typed client with timeouts, retries and a circuit breaker
+builder.Services.AddServiceClient<ICatalogClient, CatalogClient>(builder.Configuration, nameof(ServiceEndpointsOptions.ProductService));
+
+// Message bus: the cart is emptied when the order service reports a placed order; cart
+// changes reach the audit service as events, through the outbox
+builder.Services.AddStoreMessaging<CartDbContext>(builder.Configuration, serviceName: "cart", bus => bus.AddConsumer<OrderPlacedConsumer>());
+
+// Services
+builder.Services.AddStoreOptions<CartOptions>(builder.Configuration, CartOptions.SectionName);
+builder.Services.AddScoped<ICartService, CartService>();
+builder.Services.AddScoped<WishlistService>();
+
+// Health checks: /health/live, /health/ready (database), /health (details)
+builder.Services.AddStoreHealthChecks(builder.Configuration.GetStoreConnectionString());
+
+builder.Services.AddSwaggerWithJwt("Store Cart Service");
+var app = builder.Build();
+
+// Configure the HTTP request pipeline.
+app.UseStoreProblemDetails();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Store Cart Service V1");
+        c.RoutePrefix = "swagger";
+    });
+}
+
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+app.MapStoreHealthChecks();
+
+// Migrations: applied here in Development, by "--migrate" in a deployment; pending ones stop the start
+if (await app.PrepareDatabaseAsync<CartDbContext>(args))
+{
+    return;
+}
+
+app.Run();
+

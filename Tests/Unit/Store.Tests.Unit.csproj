@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="MassTransit" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="coverlet.collector">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Moq" />
+    <PackageReference Include="Yarp.ReverseProxy" />
+  </ItemGroup>
+
+  <!-- Real configuration files under test (Gateway/ReverseProxyConfigurationTests) -->
+  <ItemGroup>
+    <Content Include="..\..\Gateway\APIGateway\appsettings.json" Link="Config\Gateway\appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\Gateway\APIGateway\appsettings.Development.json" Link="Config\Gateway\appsettings.Development.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\Gateway\APIGateway\appsettings.Production.json" Link="Config\Gateway\appsettings.Production.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\Services\IdentityService\appsettings.json" Link="Config\IdentityService\appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\Services\IdentityService\appsettings.Development.json" Link="Config\IdentityService\appsettings.Development.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Shared\Store.Contracts\Store.Contracts.csproj" />
+    <ProjectReference Include="..\..\Shared\Store.BuildingBlocks\Store.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\..\Services\IdentityService\Store.IdentityService.csproj" />
+    <ProjectReference Include="..\..\Services\CartService\Store.CartService.csproj" />
+    <ProjectReference Include="..\..\Services\OrderService\Store.OrderService.csproj" />
+    <ProjectReference Include="..\..\Services\ProductService\Store.ProductService.csproj" />
+    <ProjectReference Include="..\..\Services\AuditLogService\Store.AuditLogService.csproj" />
+    <ProjectReference Include="..\..\Services\ContentService\Store.ContentService.csproj" />
+    <ProjectReference Include="..\..\Services\PaymentService\Store.PaymentService.csproj" />
+    <ProjectReference Include="..\..\Services\ReviewService\Store.ReviewService.csproj" />
+    <ProjectReference Include="..\..\Services\NotificationService\Store.NotificationService.csproj" />
+    <ProjectReference Include="..\..\Gateway\APIGateway\Store.GatewayService.csproj" />
+  </ItemGroup>
+
+</Project>

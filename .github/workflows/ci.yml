@@ -1,0 +1,195 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+# Actions are pinned to a commit (the tag is the comment); Dependabot moves both together.
+jobs:
+  secrets-scan:
+    name: Secrets scan (gitleaks)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  repo-hygiene:
+    name: Repository hygiene
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Fail if build or IDE artifacts are tracked
+        run: |
+          if git ls-files | grep -E '(^|/)(bin|obj|\.vs|node_modules)/'; then
+            echo "::error::Build/IDE artifacts are tracked in git"
+            exit 1
+          fi
+      - name: Fail if environment-specific secrets files are tracked
+        run: |
+          if git ls-files | grep -E 'Services/.*/appsettings\.Production\.json$|(^|/)\.env$|rabbitmq\.yaml$'; then
+            echo "::error::Secret-bearing configuration is tracked in git"
+            exit 1
+          fi
+
+  backend:
+    name: Backend build and tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+      - name: Restore
+        run: dotnet restore Store.Microservices.slnx
+      - name: Format check
+        run: dotnet format Store.Microservices.slnx --verify-no-changes --no-restore --severity warn
+      - name: Build (warnings are errors)
+        run: dotnet build Store.Microservices.slnx --no-restore -c Release
+      - name: OpenAPI documents match the code
+        run: pwsh Scripts/Export-OpenApi.ps1 -Configuration Release -NoBuild -Check
+      - name: Upload OpenAPI documents
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: openapi
+          path: docs/api/openapi/*.json
+          retention-days: 30
+      - name: Unit tests
+        run: >
+          dotnet test Tests/Unit --no-build -c Release
+          --logger "trx;LogFileName=unit.trx"
+          --results-directory TestResults
+          --collect:"XPlat Code Coverage"
+      - name: Integration tests (Testcontainers)
+        run: >
+          dotnet test Tests/Integration --no-build -c Release
+          --logger "trx;LogFileName=integration.trx"
+          --results-directory TestResults
+          --collect:"XPlat Code Coverage"
+      - name: Coverage summary
+        # Also after a failed test run, but not when an earlier step stopped the job before any test ran
+        if: (success() || failure()) && hashFiles('TestResults/**/coverage.cobertura.xml') != ''
+        uses: danielpalme/ReportGenerator-GitHub-Action@d3ebf1f760f7d8ab92cc44d9bcfee7ad73722a31 # 5.5.11
+        with:
+          reports: TestResults/**/coverage.cobertura.xml
+          targetdir: coveragereport
+          reporttypes: MarkdownSummaryGithub
+      - name: Publish coverage to the job summary
+        if: (success() || failure()) && hashFiles('coveragereport/SummaryGithub.md') != ''
+        run: cat coveragereport/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload test results
+        if: (success() || failure()) && hashFiles('TestResults/**/*.trx') != ''
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: test-results
+          path: TestResults/**/*.trx
+          retention-days: 14
+
+  infra:
+    name: Infrastructure template compiles
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Bicep build
+        run: |
+          az bicep install
+          az bicep build --file infra/bicep/main.bicep --stdout > /dev/null
+          IMAGE_TAG=ci POSTGRES_HOST=ci POSTGRES_PASSWORD=ci JWT_SECRET_KEY=01234567890123456789012345678901 INTERNAL_API_KEY=01234567890123456789012345678901 PAYMENT_WEBHOOK_SECRET=01234567890123456789012345678901 TRUE_ADMIN_PASSWORD=ci RABBITMQ_PASSWORD=ci az bicep build-params --file infra/bicep/main.bicepparam --stdout > /dev/null
+
+  frontend:
+    name: Frontend lint, types, build and visual tests
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: UI/store-app.UI
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: UI/store-app.UI/.nvmrc
+          cache: npm
+          cache-dependency-path: UI/store-app.UI/package-lock.json
+      - run: npm ci
+      - name: API types match the OpenAPI documents
+        run: npm run api:check
+      - run: npx eslint . --max-warnings=0
+      - run: npx tsc -b
+      - name: Unit and component tests (Vitest, MSW)
+        run: npm run test:coverage
+      - run: npm run build
+      - name: The main bundle keeps its budget
+        run: npm run check:bundle
+      - name: Storybook builds
+        run: npm run storybook:build
+      - name: Components look as they did (a screenshot of every story, in the Playwright image)
+        run: npm run test:visual:docker
+      - name: Upload the visual differences
+        if: failure() && hashFiles('UI/store-app.UI/test-results-visual/**') != ''
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: visual-differences
+          path: UI/store-app.UI/test-results-visual
+          retention-days: 14
+      - name: Upload UI coverage
+        if: (success() || failure()) && hashFiles('UI/store-app.UI/coverage/cobertura-coverage.xml') != ''
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ui-coverage
+          path: UI/store-app.UI/coverage/cobertura-coverage.xml
+          retention-days: 14
+
+  docker:
+    name: Docker image (${{ matrix.service.name }})
+    needs: [backend, frontend]
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - { name: gateway, dockerfile: Gateway/APIGateway/Dockerfile }
+          - { name: identity, dockerfile: Services/IdentityService/Dockerfile }
+          - { name: product, dockerfile: Services/ProductService/Dockerfile }
+          - { name: cart, dockerfile: Services/CartService/Dockerfile }
+          - { name: order, dockerfile: Services/OrderService/Dockerfile }
+          - { name: auditlog, dockerfile: Services/AuditLogService/Dockerfile }
+          - { name: content, dockerfile: Services/ContentService/Dockerfile }
+          - { name: payment, dockerfile: Services/PaymentService/Dockerfile }
+          - { name: review, dockerfile: Services/ReviewService/Dockerfile }
+          - { name: notification, dockerfile: Services/NotificationService/Dockerfile }
+          - { name: ui, dockerfile: UI/store-app.UI/Dockerfile }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.service.name == 'ui' && 'UI/store-app.UI' || '.' }}
+          file: ${{ matrix.service.dockerfile }}
+          push: false
+          load: true
+          tags: store/${{ matrix.service.name }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.service.name }}
+          cache-to: type=gha,scope=${{ matrix.service.name }},mode=max
+      - name: Scan (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: store/${{ matrix.service.name }}:${{ github.sha }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"

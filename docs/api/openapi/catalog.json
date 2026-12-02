@@ -1,0 +1,2106 @@
+{
+  "openapi": "3.0.4",
+  "info": {
+    "title": "Product Service API",
+    "description": "Product Service API API documentation",
+    "version": "v1"
+  },
+  "paths": {
+    "/api/v1/products": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "A page of the public catalogue, filtered and sorted by the query.",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "company",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "color",
+            "in": "query",
+            "description": "One colour family (\"white\") or finish (\"natural-oak\"), as the shop's filter form sends it; the same as colors with a single value.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "price",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "newArrival",
+            "in": "query",
+            "description": "\"true\", \"on\" or \"1\" keeps only the new arrivals; anything else does not filter.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "materials",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "colors",
+            "in": "query",
+            "description": "Comma-separated colour families (\"white\" - every finish of the family) or finish keys (\"natural-oak\").",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "slugs",
+            "in": "query",
+            "description": "Comma-separated product slugs: only these products (the ones a collection or a lookbook shows).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "description": "Comma-separated product ids: only these products (the ones a wishlist holds).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductResponsePagedResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, as an RFC 9457 problem (application/problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Creates a product; the body is validated before the action runs.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProductRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetailResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, as an RFC 9457 problem (application/problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid access token"
+          },
+          "403": {
+            "description": "The signed-in user may not do this"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/products/{id}": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "One active product; 404 for an unknown or deleted id.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetailResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, as an RFC 9457 problem (application/problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Partial update: absent fields keep their value, the nullable ones can be cleared with null.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProductRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetailResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, as an RFC 9457 problem (application/problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid access token"
+          },
+          "403": {
+            "description": "The signed-in user may not do this"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Removes the product from the public catalogue but keeps the row, so past orders keep a\nvalid reference and an admin can reactivate it with an update.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error, as an RFC 9457 problem (application/problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid access token"
+          },
+          "403": {
+            "description": "The signed-in user may not do this"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/products/meta": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "The values the catalogue can be filtered by, with how many active products each would show\ntogether with the rest of the query (the same parameters as the listing), and the search's\ncorrection when the typed words found nothing.",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "company",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "color",
+            "in": "query",
+            "description": "One colour family (\"white\") or finish (\"natural-oak\"), as the shop's filter form sends it; the same as colors with a single value.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "price",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "newArrival",
+            "in": "query",
+            "description": "\"true\", \"on\" or \"1\" keeps only the new arrivals; anything else does not filter.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "materials",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "colors",
+            "in": "query",
+            "description": "Comma-separated colour families (\"white\" - every finish of the family) or finish keys (\"natural-oak\").",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "slugs",
+            "in": "query",
+            "description": "Comma-separated product slugs: only these products (the ones a collection or a lookbook shows).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "description": "Comma-separated product ids: only these products (the ones a wishlist holds).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductsMeta"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, as an RFC 9457 problem (application/problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/finishes": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Every finish products are sold in - the keys their colors list - with its name, the colour\nfamily the filter counts it under and the swatch to draw.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FinishResponse"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, as an RFC 9457 problem (application/problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/suggest": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "The best matches of a search while it is typed (words match as word starts, the title first),\nwith the corrected search when the typed one finds nothing (\"sfoa\" finds the sofas).",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 6
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductSuggestions"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, as an RFC 9457 problem (application/problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/sitemap.xml": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "The sitemap of the catalogue: every active product's page in the shop (the UI serves it as /sitemap-products.xml).",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, as an RFC 9457 problem (application/problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/admin": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Every product, inactive ones included, sorted by sortBy (id, price,\ntitle, company, stock - the units available) in sortDir (asc, desc).",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "company",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "color",
+            "in": "query",
+            "description": "One colour family (\"white\") or finish (\"natural-oak\"), as the shop's filter form sends it; the same as colors with a single value.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "price",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "newArrival",
+            "in": "query",
+            "description": "\"true\", \"on\" or \"1\" keeps only the new arrivals; anything else does not filter.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "materials",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "colors",
+            "in": "query",
+            "description": "Comma-separated colour families (\"white\" - every finish of the family) or finish keys (\"natural-oak\").",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "slugs",
+            "in": "query",
+            "description": "Comma-separated product slugs: only these products (the ones a collection or a lookbook shows).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "description": "Comma-separated product ids: only these products (the ones a wishlist holds).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortDir",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductResponsePagedResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, as an RFC 9457 problem (application/problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid access token"
+          },
+          "403": {
+            "description": "The signed-in user may not do this"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/products/admin/{id}": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "One product with its gallery and points, inactive ones too, for the admin form; 404 for an unknown id.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetailResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, as an RFC 9457 problem (application/problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid access token"
+          },
+          "403": {
+            "description": "The signed-in user may not do this"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/products/{id}/stock": {
+      "put": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Sets the units on hand after a count; it cannot go below the units held for orders not\nshipped yet (422). Visitors waiting for the product are told when it is back.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetStockRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetailResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, as an RFC 9457 problem (application/problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid access token"
+          },
+          "403": {
+            "description": "The signed-in user may not do this"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/products/{id}/notify": {
+      "post": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Asks for an e-mail once a product that ran out can be bought again; anyone may ask, and\nasking twice changes nothing. A product in stock answers 409: it can be bought now.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockAlertRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error, as an RFC 9457 problem (application/problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/{id}/snapshot": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "What another service needs to know about a product (title, image, colours, the price the\ncustomer pays right now). Service-to-service only: callers present the internal API key.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductSnapshot"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, as an RFC 9457 problem (application/problem+json)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid access token"
+          },
+          "403": {
+            "description": "The signed-in user may not do this"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Category": {
+        "enum": [
+          "all",
+          "sofas",
+          "chairs",
+          "tables",
+          "beds",
+          "mattresses",
+          "desks",
+          "tvStands",
+          "bookcases",
+          "wardrobes",
+          "dressers",
+          "nightstands",
+          "sideboards",
+          "rugs",
+          "outdoorFurniture",
+          "entrywayFurniture",
+          "decor",
+          "bathroomStorage",
+          "bathroomFurniture",
+          "bathroomMirrors",
+          "kitchenCabinets",
+          "kitchenIslands",
+          "gardenSets",
+          "kidsBeds",
+          "kidsDesks",
+          "tableLamps",
+          "floorLamps"
+        ],
+        "type": "string"
+      },
+      "Color": {
+        "enum": [
+          "all",
+          "white",
+          "black",
+          "gray",
+          "red",
+          "blue",
+          "green",
+          "yellow",
+          "orange",
+          "purple",
+          "pink",
+          "brown",
+          "navy",
+          "maroon",
+          "teal",
+          "silver",
+          "gold"
+        ],
+        "type": "string",
+        "description": "The colour families the shop's colour filter groups the finishes of products under; \"All\" is the filter value meaning any."
+      },
+      "Company": {
+        "enum": [
+          "all",
+          "modenza",
+          "luxora",
+          "artifex",
+          "comfora",
+          "homestead"
+        ],
+        "type": "string"
+      },
+      "CreateProductRequest": {
+        "required": [
+          "category",
+          "colors",
+          "company",
+          "description",
+          "image",
+          "newArrival",
+          "price",
+          "stockQuantity",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "salePrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "discountPercent": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "company": {
+            "$ref": "#/components/schemas/Company"
+          },
+          "newArrival": {
+            "type": "boolean"
+          },
+          "image": {
+            "type": "string"
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The finishes it is sold in, by key (GET /products/finishes), the photographed one first."
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "widthCm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "heightCm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "depthCm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "weightKg": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "materials": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "stockQuantity": {
+            "type": "integer",
+            "description": "Units on hand to start with; none means the product starts out of stock.",
+            "format": "int32"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductImageDto"
+            },
+            "description": "Pictures shown after the main one, in order; none leaves the product with its main picture only.",
+            "nullable": true
+          },
+          "hotspots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductHotspotDto"
+            },
+            "description": "Points on the main picture leading to other products.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Body of POST /api/v1/products. Rules: `CreateProductRequestValidator`."
+      },
+      "DecimalNullableOptional": {
+        "type": "number",
+        "description": "A request field that distinguishes \"not sent\" from \"sent as null\". A partial update can\nthen clear a value (`\"salePrice\": null`) as well as leave it alone (property absent),\nwhich a plain nullable property cannot express - both arrive as null.",
+        "format": "double",
+        "nullable": true
+      },
+      "FilterCounts": {
+        "required": [
+          "categories",
+          "colors",
+          "companies",
+          "groups",
+          "newArrival",
+          "sale",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "Products matching the whole query.",
+            "format": "int32"
+          },
+          "categories": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "By category key (\"tvStands\"); a category without products is left out."
+          },
+          "companies": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "By company key."
+          },
+          "colors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "By colour family key (\"white\"): a product counts once under each family of its finishes."
+          },
+          "groups": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "By group key."
+          },
+          "sale": {
+            "type": "integer",
+            "description": "Products on sale.",
+            "format": "int32"
+          },
+          "newArrival": {
+            "type": "integer",
+            "description": "New arrivals.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "How many active products each filter value would show together with the other filters of the\nquery (a value's own filter left out, so the other values of the same menu keep their counts)."
+      },
+      "FinishResponse": {
+        "required": [
+          "family",
+          "key",
+          "name",
+          "swatch"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "What a product's colors list (\"natural-oak\")"
+          },
+          "name": {
+            "type": "string",
+            "description": "What the shop shows (\"Natural oak\")"
+          },
+          "family": {
+            "$ref": "#/components/schemas/Color"
+          },
+          "swatch": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SwatchPartResponse"
+            },
+            "description": "One part, or two for a product of two colours or materials, the main one first"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A colour products are sold in, as the shop draws its swatch: the key products, carts and orders\nstore, the name to show, the family the colour filter counts it under, and one or two parts."
+      },
+      "GroupWithCategories": {
+        "required": [
+          "categories",
+          "key",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptionItem"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "OptionItem": {
+        "required": [
+          "key",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Option of a dropdown: the key sent back in queries and the label to show."
+      },
+      "ProductDetailResponse": {
+        "required": [
+          "availability",
+          "availableQuantity",
+          "category",
+          "colors",
+          "company",
+          "createdAt",
+          "description",
+          "effectivePrice",
+          "groups",
+          "hotspots",
+          "id",
+          "image",
+          "images",
+          "isActive",
+          "materials",
+          "newArrival",
+          "price",
+          "ratingAverage",
+          "ratingCount",
+          "slug",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Stable, address-friendly name; content (collections, lookbooks) refers to products by it."
+          },
+          "description": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "salePrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "discountPercent": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "effectivePrice": {
+            "type": "number",
+            "description": "Price the customer pays (sale price or discounted price, else the list price).",
+            "format": "double"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "company": {
+            "$ref": "#/components/schemas/Company"
+          },
+          "newArrival": {
+            "type": "boolean"
+          },
+          "image": {
+            "type": "string"
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The finishes it is sold in, by key (GET /products/finishes), the photographed one first."
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "widthCm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "heightCm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "depthCm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "weightKg": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "materials": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "availability": {
+            "$ref": "#/components/schemas/StockAvailability"
+          },
+          "availableQuantity": {
+            "type": "integer",
+            "description": "Units a new order can get.",
+            "format": "int32"
+          },
+          "ratingAverage": {
+            "type": "number",
+            "description": "Average of the published reviews (1-5), 0 without any.",
+            "format": "double"
+          },
+          "ratingCount": {
+            "type": "integer",
+            "description": "Number of published reviews.",
+            "format": "int32"
+          },
+          "stockQuantity": {
+            "type": "integer",
+            "description": "Units on hand, held ones included; only in the admin responses.",
+            "format": "int32",
+            "nullable": true
+          },
+          "reservedQuantity": {
+            "type": "integer",
+            "description": "Units held for orders not shipped yet; only in the admin responses.",
+            "format": "int32",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductImageDto"
+            },
+            "description": "Pictures shown after the main one (image), in order."
+          },
+          "hotspots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductHotspotDto"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "description": "One product as its own page shows it: everything of a catalogue entry plus the gallery and\nthe points on the main picture. The points are returned as stored; one leading to a product\nthe catalogue does not list (retired, or not added yet) is for the client to leave out."
+      },
+      "ProductHotspotDto": {
+        "required": [
+          "productSlug",
+          "x",
+          "y"
+        ],
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number",
+            "format": "double"
+          },
+          "y": {
+            "type": "number",
+            "format": "double"
+          },
+          "productSlug": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A point on the main picture, in percent of its width (x) and height (y), and the product it leads to."
+      },
+      "ProductImageDto": {
+        "required": [
+          "alt",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "alt": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A gallery picture and what it shows."
+      },
+      "ProductResponse": {
+        "required": [
+          "availability",
+          "availableQuantity",
+          "category",
+          "colors",
+          "company",
+          "createdAt",
+          "description",
+          "effectivePrice",
+          "groups",
+          "id",
+          "image",
+          "isActive",
+          "materials",
+          "newArrival",
+          "price",
+          "ratingAverage",
+          "ratingCount",
+          "slug",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Stable, address-friendly name; content (collections, lookbooks) refers to products by it."
+          },
+          "description": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "salePrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "discountPercent": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "effectivePrice": {
+            "type": "number",
+            "description": "Price the customer pays (sale price or discounted price, else the list price).",
+            "format": "double"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "company": {
+            "$ref": "#/components/schemas/Company"
+          },
+          "newArrival": {
+            "type": "boolean"
+          },
+          "image": {
+            "type": "string"
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The finishes it is sold in, by key (GET /products/finishes), the photographed one first."
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "widthCm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "heightCm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "depthCm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "weightKg": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "materials": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "availability": {
+            "$ref": "#/components/schemas/StockAvailability"
+          },
+          "availableQuantity": {
+            "type": "integer",
+            "description": "Units a new order can get.",
+            "format": "int32"
+          },
+          "ratingAverage": {
+            "type": "number",
+            "description": "Average of the published reviews (1-5), 0 without any.",
+            "format": "double"
+          },
+          "ratingCount": {
+            "type": "integer",
+            "description": "Number of published reviews.",
+            "format": "int32"
+          },
+          "stockQuantity": {
+            "type": "integer",
+            "description": "Units on hand, held ones included; only in the admin responses.",
+            "format": "int32",
+            "nullable": true
+          },
+          "reservedQuantity": {
+            "type": "integer",
+            "description": "Units held for orders not shipped yet; only in the admin responses.",
+            "format": "int32",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProductResponsePagedResponse": {
+        "required": [
+          "hasNextPage",
+          "hasPreviousPage",
+          "items",
+          "page",
+          "pageSize",
+          "totalCount",
+          "totalPages"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductResponse"
+            }
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "Rows in the whole listing, not on this page.",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "hasNextPage": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "hasPreviousPage": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "One page of a listing, the same shape for every resource."
+      },
+      "ProductSnapshot": {
+        "required": [
+          "availableQuantity",
+          "colors",
+          "company",
+          "effectivePrice",
+          "id",
+          "image",
+          "isActive",
+          "price",
+          "title",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Product id",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string",
+            "description": "Display name"
+          },
+          "image": {
+            "type": "string",
+            "description": "Image URL"
+          },
+          "company": {
+            "type": "string",
+            "description": "Brand name as text"
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Colour variants the product is sold in"
+          },
+          "price": {
+            "type": "number",
+            "description": "List price",
+            "format": "double"
+          },
+          "effectivePrice": {
+            "type": "number",
+            "description": "The price a customer pays right now (sale price or discounted list price)",
+            "format": "double"
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "False once the product was deleted from the catalogue"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Last change in the catalogue, for callers that cache",
+            "format": "date-time"
+          },
+          "availableQuantity": {
+            "type": "integer",
+            "description": "Units a new order can get right now; the reservation after checkout is what counts",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "What the catalogue tells other services about a product: enough to show a cart line and\nto charge the right price. Returned by `GET /api/v1/products/{id}/snapshot`; the caller\nstores the fields it needs instead of keeping a copy of the product."
+      },
+      "ProductSuggestions": {
+        "required": [
+          "products",
+          "query",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "The search as typed."
+          },
+          "correction": {
+            "type": "string",
+            "description": "The search the results are for, when the typed one found nothing (\"sofa\" for \"sfoa\"); null otherwise.",
+            "nullable": true
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "Active products matching it.",
+            "format": "int32"
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductResponse"
+            },
+            "description": "The best matches, the title's words first."
+          }
+        },
+        "additionalProperties": false,
+        "description": "What the search box shows while typing: the best matches and the correction of a mistyped search."
+      },
+      "ProductsMeta": {
+        "required": [
+          "categories",
+          "colors",
+          "companies",
+          "counts",
+          "groupCategoryMap",
+          "groups"
+        ],
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "companies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The colour families; a product is under the families of its finishes (GET /products/finishes)."
+          },
+          "groupCategoryMap": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupWithCategories"
+            },
+            "description": "Groups with the categories that belong to them, for dependent dropdowns."
+          },
+          "counts": {
+            "$ref": "#/components/schemas/FilterCounts"
+          },
+          "searchCorrection": {
+            "type": "string",
+            "description": "The search the counts are for, when the typed one found nothing and was corrected; null otherwise.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "The values the catalogue can be filtered by, for the shop's menus and the admin form.\nKeys use the same spelling as the product fields (\"tvStands\", \"modenza\"); \"all\" comes\nfirst so a menu can default to it."
+      },
+      "SetStockRequest": {
+        "required": [
+          "stockQuantity"
+        ],
+        "type": "object",
+        "properties": {
+          "stockQuantity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Body of PUT /api/v1/products/{id}/stock: the units on hand after a count."
+      },
+      "StockAlertRequest": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Body of POST /api/v1/products/{id}/notify: where to write when the product is back."
+      },
+      "StockAvailability": {
+        "enum": [
+          "inStock",
+          "lowStock",
+          "outOfStock"
+        ],
+        "type": "string",
+        "description": "How a product's availability is shown to customers; the API writes it in camelCase."
+      },
+      "StoreProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "instance": {
+            "type": "string",
+            "nullable": true
+          },
+          "traceId": {
+            "type": "string",
+            "description": "W3C trace id of the request, to find it in the logs.",
+            "nullable": true
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Messages per field of a 422 problem.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": { },
+        "description": "The error response as this store fills it, for the document only: the RFC 9457 members\nplus the trace id every problem carries and the field messages of a validation problem."
+      },
+      "SwatchPartResponse": {
+        "required": [
+          "color"
+        ],
+        "type": "object",
+        "properties": {
+          "color": {
+            "type": "string",
+            "description": "Its colour (#rrggbb); with a texture, the texture's average, to show while the picture loads"
+          },
+          "texture": {
+            "$ref": "#/components/schemas/SwatchTexture"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One part of a swatch."
+      },
+      "SwatchTexture": {
+        "enum": [
+          "naturalOak",
+          "lightOak",
+          "honeyOak",
+          "walnut",
+          "teak",
+          "pine",
+          "birch",
+          "beech",
+          "bamboo",
+          "acacia",
+          "oliveWood",
+          "reclaimedWood",
+          "rubberwood",
+          "rattan",
+          "cane",
+          "rattanWeave",
+          "greyRattan",
+          "seagrass",
+          "jute",
+          "travertine",
+          "marble",
+          "terracotta",
+          "speckledStoneware",
+          "greyStoneware",
+          "stone",
+          "whiteGlaze",
+          "brass",
+          "blackSteel"
+        ],
+        "type": "string",
+        "description": "The surfaces a swatch shows beside its colour - a wood, a weave, a stone, a metal. Each is a\ncrop of a product picture (Scripts/swatches.json) the UI draws the swatch with; the API writes\nthem in camelCase."
+      },
+      "UpdateProductRequest": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "price": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "salePrice": {
+            "$ref": "#/components/schemas/DecimalNullableOptional"
+          },
+          "discountPercent": {
+            "$ref": "#/components/schemas/DecimalNullableOptional"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "company": {
+            "$ref": "#/components/schemas/Company"
+          },
+          "newArrival": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "image": {
+            "type": "string",
+            "nullable": true
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The finishes it is sold in, by key (GET /products/finishes), the photographed one first.",
+            "nullable": true
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Replaces the whole list when present; an empty list removes every group.",
+            "nullable": true
+          },
+          "widthCm": {
+            "$ref": "#/components/schemas/DecimalNullableOptional"
+          },
+          "heightCm": {
+            "$ref": "#/components/schemas/DecimalNullableOptional"
+          },
+          "depthCm": {
+            "$ref": "#/components/schemas/DecimalNullableOptional"
+          },
+          "weightKg": {
+            "$ref": "#/components/schemas/DecimalNullableOptional"
+          },
+          "materials": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Replaces the whole list when present; an empty list removes every material.",
+            "nullable": true
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductImageDto"
+            },
+            "description": "Replaces the gallery when present; an empty list leaves the main picture only.",
+            "nullable": true
+          },
+          "hotspots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductHotspotDto"
+            },
+            "description": "Replaces the points on the main picture when present; an empty list removes them all.",
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "False hides the product from the public catalogue, true brings a deleted one back.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Body of PUT /api/v1/products/{id}: a partial update. A property that is absent keeps the\ncurrent value. Fields that can be empty use Store.BuildingBlocks.Api.Optional`1, so sending them as\nnull clears them - that is how a promotion is taken off a product.\nRules: `UpdateProductRequestValidator`."
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "description": "Access token issued by the identity service",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Products",
+      "description": "The catalogue. Reads are public and show active products only; writes need the true\nadministrator. Errors arrive as problem responses from the shared exception handler."
+    }
+  ]
+}

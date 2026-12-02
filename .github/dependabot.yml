@@ -1,0 +1,74 @@
+version: 2
+updates:
+  # NuGet: patch/minor updates only. The solution targets net10.0 (LTS) on purpose - moving the
+  # Microsoft.* packages, the runtime image or MassTransit to the next major is a deliberate
+  # migration, not a bot PR (MassTransit 9 is a commercial licence, so it stays on 8.x).
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      aspnetcore-efcore:
+        patterns: ["Microsoft.AspNetCore.*", "Microsoft.EntityFrameworkCore*", "Microsoft.Extensions.*", "Npgsql.*"]
+        update-types: ["minor", "patch"]
+      tests:
+        patterns: ["xunit*", "Moq", "coverlet.*", "Microsoft.NET.Test.Sdk", "Testcontainers*"]
+        update-types: ["minor", "patch"]
+      other:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    open-pull-requests-limit: 3
+
+  # npm: minor/patch only; React 19 / Vite 7 / Tailwind 4 are a planned upgrade task
+  - package-ecosystem: npm
+    directory: /UI/store-app.UI
+    schedule:
+      interval: monthly
+    groups:
+      ui-dependencies:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    open-pull-requests-limit: 2
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+    open-pull-requests-limit: 2
+
+  # Docker: base images follow the 10.0 line; the next .NET major is a deliberate migration
+  - package-ecosystem: docker
+    directories: ["/Gateway/APIGateway", "/Services/*", "/UI/store-app.UI"]
+    schedule:
+      interval: monthly
+    groups:
+      base-images:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    open-pull-requests-limit: 2
+
+  # Docker Compose: PostgreSQL, RabbitMQ, the Aspire dashboard and pgAdmin. A new PostgreSQL
+  # major is a migration of the data, not a bot PR.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      compose-images:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    open-pull-requests-limit: 2

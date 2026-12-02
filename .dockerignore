@@ -1,0 +1,52 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Documentation
+README.md
+*.md
+
+# Docker
+Dockerfile
+.dockerignore
+docker-compose*.yml
+
+# IDE
+.vs
+.vscode
+*.user
+*.suo
+
+# Build output
+**/bin/
+**/obj/
+**/out/
+**/TestResults/
+
+# Dependencies
+**/node_modules/
+**/packages/
+
+# Logs
+**/logs/
+**/*.log
+
+# Environment
+.env
+.env.local
+.env.production
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+**/*.tmp
+**/*.temp
+
+# Environment-specific configuration with secrets - never bake into images
+**/appsettings.Production.json
+**/appsettings.*.local.json
+**/.env
+**/.env.*
