@@ -1,5 +1,15 @@
 # Store
 
+> [!WARNING]
+> **Educational AppSec lab copy - do not deploy, do not expose to the internet.**
+> This repository is a copy of the store-app `main` branch at commit
+> `e96f4a950e4250c99abeb208d03a4c633e5486da`, published with a fresh history for learning
+> application security. Branches named `vuln/*` contain **intentional vulnerabilities**. Run it
+> only on your own machine. The deployment workflow (`cd.yml`) and the nightly end-to-end run were
+> removed from this copy, so the "Deploying it" section below describes the original project.
+> Lab rules: [CLAUDE.md](CLAUDE.md); modules: [docs/modules](docs/modules/README.md); threat model:
+> [security/threat-model.md](security/threat-model.md).
+
 A small furniture shop built as a set of .NET 10 services behind an API gateway, with a React
 front end. It exists to exercise the patterns a distributed system needs - and to show them
 working end to end: an API contract with generated clients, sessions with rotating refresh
